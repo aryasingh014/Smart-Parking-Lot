@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Parking System</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+   
+    .available { background: lightgreen; }
+    .car-spot { background: dodgerblue; color: white; }      
+    .motorcycle-spot { background: orange; color: white; }   
+    .truck-spot { background: brown; color: white; }
+    .electric-spot { background: pink; color: white; }  
+    .status-indicators { display: flex; gap: 15px; margin: 15px 0; }
+    .indicator { display: flex; align-items: center; gap: 5px; }
+    .indicator-color { width: 20px; height: 20px; border-radius: 4px; }
+    .indicator-color.available { background: lightgreen; }
+    .indicator-color.occupied { background: dodgerblue; }
+    .indicator-color.reserved { background: orange; }
+    .indicator-color.charging { background: pink; }
+    
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🚗 Smart Parking System</h1>
+      <p class="tagline">Advanced parking management with 5 floors of convenient parking</p>
+    </header>
+
+    <!-- STATUS INDICATORS -->
+    
+
+    <div class="main-content">
+      <div class="card">
+        <h2 class="card-title">Parking Access</h2>
+        <div class="parking-interface">
+          <div class="input-group">
+            <label for="licensePlate">Enter Vehicle Number</label>
+            <input type="text" id="licensePlate" placeholder="Enter your license plate">
+          </div>
+
+          <div class="input-group">
+            <label for="vehicleType">Vehicle Type</label>
+            <select id="vehicleType">
+              <option value="car">Car (₹50/hour)</option>
+              <option value="motorcycle">Motorcycle (₹30/hour)</option>
+              <option value="truck">Truck (₹80/hour)</option>
+              <option value="electric">Electric Vehicle (₹40/hour)</option>
+            </select>
+          </div>
+
+          <button onclick="checkIn()">Check In</button>
+          <button onclick="checkOut()">Check Out</button>
+        </div>
+
+        <div class="status-indicators">
+      <div class="indicator"><div class="indicator-color available"></div><span>Available</span></div>
+      <div class="indicator"><div class="indicator-color occupied"></div><span>Car</span></div>
+      <div class="indicator"><div class="indicator-color reserved"></div><span>Motorcycle</span></div>
+      <div class="indicator"><div class="indicator-color charging"></div><span>Electric</span></div>
+    </div>
+
+        <h3 class="card-title" style="margin-top: 20px;">Parking Availability</h3>
+        <div class="parking-floors"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Pricing Information</h2>
+        <table class="pricing-table" border="1" cellpadding="5">
+          <thead>
+            <tr>
+              <th>Vehicle Type</th>
+              <th>First Hour</th>
+              <th>Additional Hours</th>
+              <th>Daily Max</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Car</td><td>₹50.00</td><td>₹40.00</td><td>₹350.00</td></tr>
+            <tr><td>Motorcycle</td><td>₹30.00</td><td>₹25.00</td><td>₹200.00</td></tr>
+            <tr><td>Truck</td><td>₹80.00</td><td>₹70.00</td><td>₹500.00</td></tr>
+            <tr><td>Electric Vehicle</td><td>₹40.00</td><td>₹35.00</td><td>₹300.00</td></tr>
+          </tbody>
+        </table>
+
+        <div class="receipt">
+          <div class="receipt-title"><b>PARKING RECEIPT</b></div>
+          <div class="receipt-details">
+            <div>License Plate: <span id="receiptPlate">-</span></div>
+            <div>Vehicle Type: <span id="receiptType">-</span></div>
+            <div>Floor: <span id="receiptFloor">-</span></div>
+            <div>Spot: <span id="receiptSpot">-</span></div>
+            <div>Entry Time: <span id="receiptEntry">-</span></div>
+            <div>Exit Time: <span id="receiptExit">-</span></div>
+            <div>Duration: <span id="receiptDuration">-</span></div>
+            <div>Total Amount: <span id="receiptAmount">₹0.00</span></div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button onclick="makePayment()">Make Payment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const parkingData = {
+      floors: 5,
+      spotsPerFloor: 20,
+      vehicles: {},
+      pricing: { car: 50.00, motorcycle: 30.00, truck: 80.00, electric: 40.00 }
+    };
+
+    function initializeParking() {
+      const floorsContainer = document.querySelector('.parking-floors');
+      floorsContainer.innerHTML = '';
+      for (let i = 1; i <= parkingData.floors; i++) {
+        const floorElem = document.createElement('div');
+        floorElem.className = 'floor';
+        let spotsHTML = '';
+        for (let j = 1; j <= parkingData.spotsPerFloor; j++) {
+          spotsHTML += `<div class="spot available" id="spot-${i}-${j}">${j}</div>`;
+        }
+        floorElem.innerHTML = `
+          <div class="floor-title">Floor ${i}</div>
+          <div class="floor-spots">${spotsHTML}</div>
+        `;
+        floorsContainer.appendChild(floorElem);
+      }
+    }
+
+    function checkIn() {
+      const plate = document.getElementById('licensePlate').value.trim();
+      const type = document.getElementById('vehicleType').value;
+      if (!plate) return alert('Please enter your license plate first.');
+
+      // 🚫 Prevent duplicate check-in
+      if (parkingData.vehicles[plate]) {
+        return alert('This vehicle is already checked in!');
+      }
+
+      // Random floor + spot until free
+      let floor, spot, spotElem;
+      do {
+        floor = Math.floor(Math.random() * parkingData.floors) + 1;
+        spot = Math.floor(Math.random() * parkingData.spotsPerFloor) + 1;
+        spotElem = document.getElementById(`spot-${floor}-${spot}`);
+      } while (!spotElem.classList.contains("available"));
+
+      const now = new Date();
+      const entryTime = now.toLocaleTimeString();
+      parkingData.vehicles[plate] = { type, floor, spot, entryTime: now, entryTimeDisplay: entryTime };
+
+      // Update receipt
+      document.getElementById('receiptPlate').textContent = plate;
+      document.getElementById('receiptType').textContent = type;
+      document.getElementById('receiptFloor').textContent = floor;
+      document.getElementById('receiptSpot').textContent = spot;
+      document.getElementById('receiptEntry').textContent = entryTime;
+      document.getElementById('receiptExit').textContent = '-';
+      document.getElementById('receiptDuration').textContent = '-';
+      document.getElementById('receiptAmount').textContent = '₹0.00';
+
+      // Mark spot with vehicle type color
+      spotElem.className = `spot ${type}-spot`;
+
+      alert(`✅ Vehicle checked in! Floor ${floor}, Spot ${spot}.`);
+    }
+
+    function checkOut() {
+      const plate = document.getElementById('licensePlate').value.trim();
+      if (!plate) return alert('Please enter your license plate first.');
+
+      // 🚫 Prevent duplicate checkout
+      if (!parkingData.vehicles[plate]) {
+        return alert('This vehicle is not checked in!');
+      }
+
+      const vehicle = parkingData.vehicles[plate];
+      const now = new Date();
+      const exitTime = now.toLocaleTimeString();
+      const durationMs = now - vehicle.entryTime;
+      const durationHours = Math.max(1, (durationMs / (1000 * 60 * 60)).toFixed(2));
+      const cost = (durationHours * parkingData.pricing[vehicle.type]).toFixed(2);
+
+      document.getElementById('receiptExit').textContent = exitTime;
+      document.getElementById('receiptDuration').textContent = `${durationHours} hours`;
+      document.getElementById('receiptAmount').textContent = `₹${cost}`;
+
+      // Free up the spot
+      const spotElem = document.getElementById(`spot-${vehicle.floor}-${vehicle.spot}`);
+      spotElem.className = "spot available";
+
+      delete parkingData.vehicles[plate];
+
+      alert(`🚗 Vehicle checked out! Total: ₹${cost}`);
+    }
+
+    function makePayment() {
+      const amount = document.getElementById('receiptAmount').textContent;
+      if (amount === '₹0.00') return alert('Check out first to calculate the amount due.');
+      alert(`💳 Payment of ${amount} processed successfully!`);
+    }
+
+    document.addEventListener('DOMContentLoaded', initializeParking);
+  </script>
+</body>
+</html>
